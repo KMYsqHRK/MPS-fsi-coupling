@@ -26,6 +26,8 @@ python coupled/validation/elastic_cantilever/cantilever_check.py --exe build/MPS
 
 - 2D only (`dim: 2` is checked). Fluid and solid must use the same particle distance l0.
 - The solid neighbour lists are built once (MPS_elastic): no self contact, no topology change.
+- No contact between the solid and fluid walls (tank): the solid engine does not know the walls, so a strongly
+  deformed structure can pass through them.
 - Fixed solid particles are rotated by the solid engine like the others (not a perfect clamp).
 - Viscous forces are not exchanged; the solid particle rotation is not transferred to the fluid.
 - Single-phase fluid: no air. Entrapped air cavities (e.g. after a jet hits a wall) are not modelled.

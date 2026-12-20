@@ -27,14 +27,18 @@ Benchmark of Liao et al. (2015), simulated with SPH by Sun et al. (2019):
 ## Generate and run
 
 ```bash
-# case directory coupled/input/dambreak_plate/H0.40_l0-1.0mm/ (not tracked by git)
-python coupled/input/dambreak_plate/generate_dambreak_plate.py --H 0.4 --l0 0.001
-./build/coupled/fsi --setting coupled/input/dambreak_plate/H0.40_l0-1.0mm/coupled.yml --output result/dambreak_H0.4
+# case directory coupled/input/dambreak_plate/H0.20_l0-1.33mm/ (not tracked by git)
+python coupled/input/dambreak_plate/generate_dambreak_plate.py --H 0.2 --nt 3 --end 0.4
+./build/coupled/fsi --setting coupled/input/dambreak_plate/H0.20_l0-1.33mm/coupled.yml --output result/dambreak_H0.20_l0-1.33mm
 ```
 
-Options: `--H` (0.2 / 0.3 / 0.4), `--l0` (must divide 4 mm: 0.001 is the smallest practical value with 4 particles
-across the plate; 0.002 gives only 2 and is meant for quick checks), `--end` (default 1.0 s), `--out` (output
-period, default 0.01 s), `--tank-height` (default 0.8 m), `--case`.
+Options:
+- `--H`: 0.2 / 0.3 / 0.4
+- `--nt`: particles across the plate thickness, l0 = 4 mm / nt (or `--l0`). **Use nt ≥ 3**: with 2 particles the
+  plate has almost no bending stiffness (in a test it folded over and went through the floor). nt = 3 gives
+  l0 = 1.333 mm; the plate height is then rounded to 68 rows (0.0907 m instead of 0.09 m, a warning is printed).
+  nt = 4 gives l0 = 1 mm.
+- `--end` (default 1.0 s), `--out` (output period, default 0.01 s), `--tank-height` (default 0.8 m), `--case`.
 
 The generator also writes the settings: dt_fluid = 0.04·l0 s (Courant 0.16 at 4 m/s), the number of solid
 sub-steps from the elastic-wave CFL (≈ 0.4), strong coupling, the gate as a moving wall and the three markers as
@@ -69,3 +73,5 @@ use `--end` and coarse runs to check a setup first.
   ([docs/known_issues.md](../../../docs/known_issues.md)); the plate deflections are expected to be too large until
   this is resolved.
 - 2D, plane formulation; viscous forces are not transferred to the plate.
+- There is no contact between the solid and the tank walls: a plate that bends too much passes through the floor.
+  Check the plate shape (solid VTU) when the deflections become large.

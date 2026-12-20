@@ -1,7 +1,10 @@
 """Generate a case of the dam-break flow impacting an elastic plate (Liao et al. 2015; Sun et al. 2019).
 
-    python generate_dambreak_plate.py --H 0.4 --l0 0.001            # -> H0.40_l0-1.0mm/
-    python generate_dambreak_plate.py --H 0.2 --l0 0.002 --end 0.5  # coarse check
+    python generate_dambreak_plate.py --H 0.4 --nt 4                # l0 = 1 mm      -> H0.40_l0-1.00mm/
+    python generate_dambreak_plate.py --H 0.2 --nt 3 --end 0.4      # l0 = 1.333 mm  -> H0.20_l0-1.33mm/
+
+--nt (particles across the plate thickness, l0 = 4 mm / nt) or --l0.  At least 3 particles across the thickness
+are needed for bending.
 
 writes <case>/fluid/{settings.yml, fluid.prof, gate.prof}, <case>/solid/{settings.yml, solid.prof}, <case>/coupled.yml.
 
@@ -183,25 +186,33 @@ coupling:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--H", type=float, default=0.4, help="initial water depth [m] (0.2, 0.3 or 0.4)")
-    ap.add_argument("--l0", type=float, default=0.001, help="particle distance [m] (must divide 0.004)")
+    ap.add_argument("--nt", type=int, default=None, help="particles across the plate thickness (l0 = 0.004 / nt)")
+    ap.add_argument("--l0", type=float, default=None, help="particle distance [m] (must divide 0.004)")
     ap.add_argument("--end", type=float, default=1.0, help="end time [s]")
     ap.add_argument("--out", type=float, default=0.01, help="output period [s]")
     ap.add_argument("--tank-height", type=float, default=0.8, help="height of the tank walls [m]")
     ap.add_argument("--case", type=str, default=None, help="case directory (default: H<H>_l0-<l0>mm)")
     a = ap.parse_args()
 
-    l0, H = a.l0, a.H
+    if a.nt is not None and a.l0 is not None:
+        raise SystemExit("give either --nt or --l0")
+    l0 = PLATE_T / a.nt if a.nt is not None else (a.l0 if a.l0 is not None else 0.001)
+    H = a.H
     n = lambda length: int(round(length / l0))
-    for name, length in [("plate thickness", PLATE_T), ("plate height", PLATE_H), ("water width", WATER_W),
-                         ("H", H), ("tank width", TANK_W), ("plate position", PLATE_X0)]:
+    for name, length in [("plate thickness", PLATE_T), ("water width", WATER_W), ("H", H), ("tank width", TANK_W),
+                         ("plate position", PLATE_X0)]:
         if abs(n(length) * l0 - length) > 1e-9:
             raise SystemExit(f"l0 = {l0} does not divide the {name} ({length} m)")
+    plate_rows = n(PLATE_H)
+    if abs(plate_rows * l0 - PLATE_H) > 1e-9:
+        print(f"WARNING: l0 does not divide the plate height: {plate_rows} rows = {plate_rows * l0:.5f} m "
+              f"instead of {PLATE_H} m")
     plate_cols = n(PLATE_T)
     if plate_cols < 3:
-        print(f"WARNING: only {plate_cols} particle(s) across the plate thickness; bending needs >= 3-4 (l0 <= 1 mm)")
+        print(f"WARNING: only {plate_cols} particle(s) across the plate thickness; bending needs >= 3")
 
     here = pathlib.Path(__file__).resolve().parent
-    case = here / (a.case or f"H{H:.2f}_l0-{l0 * 1000:.1f}mm")
+    case = here / (a.case or f"H{H:.2f}_l0-{l0 * 1000:.2f}mm")
 
     # ----- time step, sub-steps -----
     dt = 0.04 * l0  # fluid: Courant 0.16 at 4 m/s
@@ -228,7 +239,7 @@ def main() -> None:
     ix0 = n(PLATE_X0)
     solid = []
     for ix in range(ix0, ix0 + plate_cols):
-        for iy in range(-FIXED_ROWS, n(PLATE_H)):
+        for iy in range(-FIXED_ROWS, plate_rows):
             solid.append((FIXED if iy < 0 else ELASTIC, ix * l0, iy * l0))
     solid_cells = {(round(x / l0), round(y / l0)) for _, x, y in solid}
 
@@ -258,14 +269,14 @@ def main() -> None:
             f.write(f"{len(rows)}\n")
             extra = " 0 0" if solid_format else ""
             for t, x, y in rows:
-                f.write(f"{t} {x:.6f} {y:.6f} 0 0 0 0{extra}\n")
+                f.write(f"{t} {x:.10f} {y:.10f} 0 0 0 0{extra}\n")
 
     write(case / "fluid" / "fluid.prof", fluid, False)
     write(case / "fluid" / "gate.prof", gate, False)
     write(case / "solid" / "solid.prof", solid, True)
 
     fmt = lambda v: f"{v:.6g}"
-    common = dict(l0=fmt(l0), end=fmt(a.end), out=fmt(a.out), xmin=fmt(xmin), xmax=fmt(xmax), ymin=fmt(ymin),
+    common = dict(l0=repr(l0), end=fmt(a.end), out=fmt(a.out), xmin=fmt(xmin), xmax=fmt(xmax), ymin=fmt(ymin),
                   ymax=fmt(ymax), g=fmt(G))
     (case / "fluid" / "settings.yml").write_text(FLUID_SETTINGS.format(dt=fmt(dt), rho_w=fmt(RHO_W), **common),
                                                  newline="\n")
@@ -273,9 +284,9 @@ def main() -> None:
         SOLID_SETTINGS.format(dts=fmt(dt / substeps), rho_s=fmt(RHO_S), E=fmt(E_S), nu=fmt(NU_S), **common),
         newline="\n")
     xc = (ix0 + (plate_cols - 1) / 2) * l0  # plate centre line
-    monitors = "\n".join(f"    - {{name: {k}, position: [{xc:.6f}, {h}]}}" for k, h in MARKERS.items())
+    monitors = "\n".join(f"    - {{name: {k}, position: [{xc:.10f}, {h}]}}" for k, h in MARKERS.items())
     (case / "coupled.yml").write_text(
-        COUPLED.format(H=fmt(H), l0=fmt(l0), case=case.name, substeps=substeps, wave_cfl=wave_cfl, end=fmt(a.end),
+        COUPLED.format(H=fmt(H), l0=f"{l0:.6g}", case=case.name, substeps=substeps, wave_cfl=wave_cfl, end=fmt(a.end),
                        out=fmt(a.out), poly=", ".join(fmt(c_) for c_ in GATE_POLY), remove=remove, clear=clear,
                        monitors=monitors),
         newline="\n")
@@ -285,7 +296,8 @@ def main() -> None:
     print(f"fluid.prof  : {len(fluid)} (fluid {count(fluid, FLUID)}, wall {count(fluid, WALL)}, dummy {count(fluid, DUMMY)})")
     print(f"gate.prof   : {len(gate)} Wall particles, removed after t = {remove:.4f} s (bottom at {H + clear:.3f} m)")
     print(f"solid.prof  : {len(solid)} (elastic {count(solid, ELASTIC)}, fixed {count(solid, FIXED)}), "
-          f"{plate_cols} particles across the thickness")
+          f"{plate_cols} particles across the thickness, {plate_rows} rows (height {plate_rows * l0:.5f} m)")
+    print(f"l0          : {l0:.6g} m")
     print(f"dt_fluid    : {dt:.3g} s, substeps {substeps} (dt_solid*c/l0 = {wave_cfl:.2f}, c = {c:.1f} m/s), "
           f"{math.ceil(a.end / dt)} fluid steps")
 
