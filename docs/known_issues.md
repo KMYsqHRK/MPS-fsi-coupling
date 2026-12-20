@@ -1,25 +1,29 @@
 # Known issues and limitations
 
-## 1. The elastic model is about 2× softer than linear elasticity
+## 1. Bending stiffness depends on the resolution across the thickness
 
-`coupled/validation/elastic_cantilever/cantilever_check.py` loads a clamped 4 × 30 particle column
-(E = 4 MPa, ν = 0.4, ρ = 1100) by a body force and compares the time-averaged tip displacement with theory
-(plane stress):
+Up to MPS_elastic `27ef964` the elastic force was exactly half of Navier's equation, so structures were ≈ 2×
+too soft (cantilever 2.0–2.2×, bar 1.95×). Two operators each lost a factor of 2: the averaged gradient
+(div_i + div_j)/2 and the shear-term normalisation d/n0 instead of 2d/n0. This is fixed in
+[MPS_elastic PR #3](https://github.com/KMYsqHRK/MPS_elastic/pull/3), the version this repository pins.
 
-| Case | l0 | displacement / theory |
+`coupled/validation/elastic_cantilever/cantilever_check.py` loads a clamped column (t = 0.02 m, L = 0.15 m,
+E = 4 MPa, ν = 0.4, ρ = 1100) by a body force and compares the time-averaged tip displacement with theory. The
+2D engine uses the 3D Lamé constants, i.e. it is **plane strain** (E / (1 − ν²)):
+
+| particles across t | bending (δ = qL⁴/8EI) / theory | tension (δ = ρgL²/2E) / theory |
 |---|---|---|
-| bending, uniform load (δ = qL⁴/8EI) | 5 mm | 2.18 |
-| bending | 2.5 mm | 2.00 |
-| tension, self-weight bar (δ = ρgL²/2E) | 5 mm | 1.95 |
+| 3 | 1.57 | 1.19 |
+| 4 | 1.40 | 1.15 |
+| 6 | 1.20 | 1.09 |
+| 8 | 1.11 | 1.07 |
 
-The ratio does not change with the resolution, so it is a constant factor of the formulation, not a discretisation
-error. One candidate: `gradient_calculator.cpp` uses the average (div_i + div_j)/2, which inside a regular lattice is
-half of the difference form (div_j − div_i); replacing it with the difference form, however, is unstable. The engine
-is left unchanged until the formulation is checked. Until then deflections of coupled runs are ≈ 2× too large and
-quantitative comparisons with experiments should take this into account.
+The remaining error decreases with the resolution across the thickness. It is a discretisation error,
+mostly from the missing neighbours at the free surfaces, where bending stresses peak. Thin plates resolved by
+only a few particles are therefore still too soft in bending, e.g. 1.6× with 3 particles.
 
 ```bash
-python coupled/validation/elastic_cantilever/cantilever_check.py --exe build/MPS_elastic/mps --out result/cantilever
+python coupled/validation/elastic_cantilever/cantilever_check.py --exe build/MPS_elastic/mps --out result/cantilever --nt 4
 ```
 
 ## 2. Other limitations

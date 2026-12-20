@@ -23,7 +23,8 @@ Two existing particle solvers are coupled in a partitioned way:
 - **Weak coupling** (`iterations: 1`): one exchange per step (cheaper, unstable for light structures).
 
 See [docs/method.md](docs/method.md) for details and [docs/known_issues.md](docs/known_issues.md) for the
-current limitations (in particular: the elastic model is about 2× softer than linear-elasticity theory).
+current limitations (in particular: thin structures resolved by few particles across the thickness are too soft
+in bending, 1.6× with 3 particles, 1.2× with 6).
 
 ## Build
 

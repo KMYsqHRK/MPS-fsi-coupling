@@ -69,9 +69,9 @@ use `--end` and coarse runs to check a setup first.
 
 ## Caveats
 
-- The elastic model of MPS_elastic is currently ≈ 2× softer than linear-elasticity theory
-  ([docs/known_issues.md](../../../docs/known_issues.md)); the plate deflections are expected to be too large until
-  this is resolved.
-- 2D, plane formulation; viscous forces are not transferred to the plate.
+- The plate is resolved by only `--nt` particles across its thickness. In bending it is softer than theory:
+  1.6× with 3 particles, 1.4× with 4, 1.2× with 6 ([docs/known_issues.md](../../../docs/known_issues.md)).
+  Before MPS_elastic PR #3 the whole elastic force was a further factor 2 too small.
+- 2D, plane strain (the 3D Lamé constants are used); viscous forces are not transferred to the plate.
 - There is no contact between the solid and the tank walls: a plate that bends too much passes through the floor.
   Check the plate shape (solid VTU) when the deflections become large.
