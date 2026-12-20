@@ -1,0 +1,8 @@
+[submodule "MPS-Basic"]
+	path = MPS-Basic
+	url = https://github.com/KMYsqHRK/MPS-Basic.git
+	branch = fsi-coupling
+[submodule "MPS_elastic"]
+	path = MPS_elastic
+	url = https://github.com/KMYsqHRK/MPS_elastic.git
+	branch = master

@@ -1,0 +1,22 @@
+# Elastic gate benchmark, strong coupling (default)
+#   fsi --setting coupled/input/elastic_gate/coupled.yml --output result/elastic_gate
+coupling:
+  fluid: ./fluid/settings.yml # dt (= macro step) and fluid properties come from here
+  solid: ./solid/settings.yml # material and effective radii come from here (dt etc. are ignored)
+  substeps: 40                # dt_solid = dt_fluid / substeps  (elastic-wave CFL: dt_solid*c/l0 <= ~0.5)
+  endTime: 1.0
+  outputPeriod: 0.01
+  exchange:
+    pressure: true            # false = one-way (solid moves the fluid, no force back)
+    pressureForm: symmetric   # symmetric: (p_i+p_j) pair force (default) / reaction: exact reaction of the fluid gradient term
+    viscous: false            # not implemented yet
+  iterations: 20              # max outer iterations per fluid step: 1 = weak coupling, > 1 = strong coupling
+  strong:                     # used when iterations > 1
+    tolerance: 1.0e-3         # |F~ - F| / |F~| on the Elastic particles
+    initialRelaxation: 0.5    # relaxation factor of the first iteration
+    aitken: true              # Aitken dynamic relaxation
+    maxRelaxation: 1.0        # upper bound of |Aitken factor|
+  forceRelaxation: 1.0        # weak coupling only: F^n = w F_new + (1-w) F^{n-1}
+  checks:
+    wallCflWarning: 0.2       # warn if max|v_solid| dt_fluid / l0 exceeds this
+    solidWaveCflWarning: 0.5  # warn if dt_solid*c/l0 exceeds this (error if > 1)

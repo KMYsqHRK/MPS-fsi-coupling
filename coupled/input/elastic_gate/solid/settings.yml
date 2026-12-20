@@ -1,0 +1,34 @@
+# Solid (MPS_elastic) settings for the elastic-gate benchmark (rubber-like gate).
+# In coupled runs dt = dt_fluid / substeps (coupled.yml); dt / endTime / outputPeriod here are ignored.
+# computational conditions
+dim: 2
+particleDistance: 0.005
+dt: 1.25e-05 # ignored in coupled runs
+endTime: 1.0 # ignored in coupled runs
+outputPeriod: 0.01 # ignored in coupled runs
+cflCondition: 0.3
+numPhysicalCores: 4
+
+# domain (only used for the initial neighbour search)
+domainMin: [-0.04, -0.04, 0.0]
+domainMax: [0.34, 0.36, 0.0]
+
+# physical properties
+elasticdensity: 1100 # rho_s [kg/m^3]
+elasticratio: 4.0e+06 # Young's modulus E [Pa]
+poissonratio: 0.4
+
+# gravity (must be the same as the fluid)
+gravity: [0.0, -9.8, 0.0]
+
+# collision (not used by the elastic engine at the moment)
+collisionDistanceRatio: 0.4
+coefficientOfRestitution: 0.2
+
+# effective radius
+radiusRatioForDivergence: 3.1
+radiusRatioForGradient: 3.1
+radiusRatioForLaplacian: 3.1
+
+# i/o
+profPath: ./solid.prof

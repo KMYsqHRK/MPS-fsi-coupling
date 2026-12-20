@@ -1,0 +1,13 @@
+# build / results
+build/
+build-*/
+result/
+*.log
+*.err
+
+# editors
+.vs/
+.vscode/
+
+# python
+__pycache__/

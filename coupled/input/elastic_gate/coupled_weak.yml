@@ -1,0 +1,18 @@
+# Elastic gate benchmark, weak (staggered) coupling: for comparison with the strong coupling default.
+# With rho_s/rho_f = 1.1 the gate oscillation grows after ~0.4 s (added-mass instability, docs/method.md).
+#   fsi --setting coupled/input/elastic_gate/coupled_weak.yml --output result/elastic_gate_weak
+coupling:
+  fluid: ./fluid/settings.yml
+  solid: ./solid/settings.yml
+  substeps: 40
+  endTime: 1.0
+  outputPeriod: 0.01
+  exchange:
+    pressure: true
+    pressureForm: symmetric
+    viscous: false
+  iterations: 1               # weak coupling
+  forceRelaxation: 1.0        # F^n = w F_new + (1-w) F^{n-1} (< 1 does not cure the added-mass instability)
+  checks:
+    wallCflWarning: 0.2
+    solidWaveCflWarning: 0.5

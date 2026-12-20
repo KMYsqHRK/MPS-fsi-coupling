@@ -1,0 +1,49 @@
+# Fluid (MPS-Basic) settings for the elastic-gate benchmark.
+# dt is the coupling (macro) time step. endTime / outputPeriod are overridden by coupled.yml.
+computationalConditions:
+    dim: 2
+    particleDistance: 0.005
+    dt: 0.0005
+    endTime: 1.0 # ignored in coupled runs
+    outputPeriod: 0.01 # ignored in coupled runs
+    cflCondition: 0.3
+
+domain:
+    min: [-0.04, -0.04, 0.0]
+    max: [0.34, 0.36, 0.0]
+
+physicalProperties:
+    defaultDensity: 1000.0
+    kinematicViscosity: 1.0e-06
+
+gravity:
+    method: xyz
+    xyz: [0.0, -9.8, 0.0]
+
+surfaceDetection:
+    numberDensity:
+        threshold: 0.97
+    particleDistribution:
+        enabled: true
+        threshold: 1.0
+
+pressureCalculation:
+    method: Implicit # Implicit or Explicit
+    implicit:
+        compressibility: 0.45e-09
+        relaxationCoefficient: 0.2
+    explicit:
+        soundSpeed: 17.1
+
+collision:
+    distanceRatio: 0.5
+    coefficientOfRestitution: 0.2
+
+effectiveRadius:
+    ratioForNumberDensity: 3.1
+    ratioForGradient: 2.1
+    ratioForLaplacian: 3.1
+
+io:
+    particlesPath: ./fluid.prof
+    outputVtkInBinary: true
