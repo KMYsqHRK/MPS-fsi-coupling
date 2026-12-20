@@ -49,6 +49,27 @@ FsiSimulation::FsiSimulation(const fs::path& couplingPath, const fs::path& outpu
     predictedForce.assign(solidMps.particles.size(), Eigen::Vector3d::Zero());
     lastRelaxation = coupling.strongInitialRelaxation;
 
+    movingWalls = in.movingWalls;
+
+    // displacement monitors: all Elastic particles at the minimum initial distance (e.g. 2 or 4 particles when the
+    // point lies between particle rows/columns)
+    for (const auto& m : coupling.monitors) {
+        double dMin = std::numeric_limits<double>::infinity();
+        for (const auto& p : solidMps.particles)
+            if (p.type == elastic::ParticleType::Elastic)
+                dMin = std::min(dMin, (p.initialposition - m.position).norm());
+        std::vector<int> ids;
+        for (const auto& p : solidMps.particles)
+            if (p.type == elastic::ParticleType::Elastic &&
+                (p.initialposition - m.position).norm() <= dMin + 1e-6 * ss.particleDistance)
+                ids.push_back(p.id);
+        cout << "Monitor '" << m.name << "' at (" << m.position.x() << ", " << m.position.y() << "): " << ids.size()
+             << " particle(s), distance " << dMin << " m" << endl;
+        if (dMin > ss.particleDistance)
+            cerr << "WARNING: monitor '" << m.name << "' is more than l0 away from the solid" << endl;
+        monitorIds.push_back(ids);
+    }
+
     // ----- output -----
     fluidSaver = fluid::Saver(outputDirectory / "fluid", in.fluid.settings.outputVtkInBinary);
     solidSaver = elastic::Saver(outputDirectory / "solid");
@@ -64,7 +85,10 @@ FsiSimulation::FsiSimulation(const fs::path& couplingPath, const fs::path& outpu
 
     historyCsv.open(outputDirectory / "history.csv");
     historyCsv << "step,time,tip_dx,tip_dy,force_x,force_y,fluid_courant,solid_courant,wall_cfl,lost_mirrors,"
-                  "iterations,residual,relaxation\n";
+                  "iterations,residual,relaxation";
+    for (const auto& m : coupling.monitors)
+        historyCsv << "," << m.name << "_dx," << m.name << "_dy";
+    historyCsv << "\n";
 
     cout << "dt_fluid=" << dtFluid << " s, substeps=" << coupling.substeps << ", dt_solid=" << dtSolid
          << " s, endTime=" << endTime << " s, outputPeriod=" << outputPeriod << " s" << endl;
@@ -82,6 +106,7 @@ void FsiSimulation::run() {
 
     // place the mirrors at t^0 and save the initial state
     coupler.pushKinematics(fluidMps, solidMps);
+    movingWalls.apply(fluidMps, time);
     save();
     writeHistory();
 
@@ -132,11 +157,23 @@ void FsiSimulation::advanceSolid() {
     }
 }
 
+void FsiSimulation::advanceFluid() {
+    movingWalls.apply(fluidMps, startTime + (fluidStep + 1) * dtFluid);
+    fluidMps.stepForward();
+}
+
+Eigen::Vector3d FsiSimulation::meanDisplacement(const std::vector<int>& ids) const {
+    Eigen::Vector3d d = Eigen::Vector3d::Zero();
+    for (int id : ids)
+        d += solidMps.particles[id].position - solidMps.particles[id].initialposition;
+    return ids.empty() ? d : Eigen::Vector3d(d / (double) ids.size());
+}
+
 void FsiSimulation::stepWeak() {
     // 1. solid kinematics (t^n) -> fluid moving walls
     coupler.pushKinematics(fluidMps, solidMps);
     // 2. fluid t^n -> t^{n+1}
-    fluidMps.stepForward();
+    advanceFluid();
     // 3. fluid force -> solid external acceleration (constant during the sub-steps), optional time relaxation
     InterfaceForce fNew = coupler.readForce(fluidMps);
     double w = (fluidStep == 0) ? 1.0 : coupling.forceRelaxation;
@@ -185,7 +222,7 @@ void FsiSimulation::stepStrong() {
 
         // fluid t^n -> t^{n+1} with the walls at the solid's t^{n+1} state
         coupler.pushKinematics(fluidMps, solidMps);
-        fluidMps.stepForward();
+        advanceFluid();
         InterfaceForce fTilde = coupler.readForce(fluidMps);
 
         for (int k = 0; k < n; k++)
@@ -251,18 +288,14 @@ double FsiSimulation::wallCfl() const {
 }
 
 void FsiSimulation::writeHistory() {
-    Eigen::Vector3d tip = Eigen::Vector3d::Zero();
-    for (int id : tipIds)
-        tip += solidMps.particles[id].position - solidMps.particles[id].initialposition;
-    if (!tipIds.empty())
-        tip /= (double) tipIds.size();
-    Eigen::Vector3d f = coupler.totalForce();
+    Eigen::Vector3d tip = meanDisplacement(tipIds);
+    Eigen::Vector3d f   = coupler.totalForce();
 
     char line[512];
     std::snprintf(
         line,
         sizeof(line),
-        "%d,%.8e,%.8e,%.8e,%.8e,%.8e,%.6e,%.6e,%.6e,%d,%d,%.4e,%.4e\n",
+        "%d,%.8e,%.8e,%.8e,%.8e,%.8e,%.6e,%.6e,%.6e,%d,%d,%.4e,%.4e",
         fluidStep,
         time,
         tip.x(),
@@ -278,15 +311,17 @@ void FsiSimulation::writeHistory() {
         lastRelaxation
     );
     historyCsv << line;
+    for (const auto& ids : monitorIds) {
+        Eigen::Vector3d d = meanDisplacement(ids);
+        std::snprintf(line, sizeof(line), ",%.8e,%.8e", d.x(), d.y());
+        historyCsv << line;
+    }
+    historyCsv << "\n";
     historyCsv.flush();
 }
 
 void FsiSimulation::report(double lastStepSeconds) {
-    Eigen::Vector3d tip = Eigen::Vector3d::Zero();
-    for (int id : tipIds)
-        tip += solidMps.particles[id].position - solidMps.particles[id].initialposition;
-    if (!tipIds.empty())
-        tip /= (double) tipIds.size();
+    Eigen::Vector3d tip = meanDisplacement(tipIds);
     Eigen::Vector3d f = coupler.totalForce();
 
     std::printf(

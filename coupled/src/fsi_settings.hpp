@@ -1,9 +1,35 @@
 #pragma once
 
+#include <Eigen/Dense>
+#include <array>
 #include <filesystem>
+#include <limits>
 #include <string>
+#include <vector>
 
 namespace fsi {
+
+/**
+ * @brief Rigid wall with a prescribed motion (e.g. the lifted gate of a dam break), coupled.yml `movingWalls`
+ * @details The particles are read from a fluid prof file (types Wall / DummyWall) and appended to the fluid.
+ * Their position is x(t) = x0 + d(t) with d_axis(t) = sum_k c_k t^k, their velocity is d'(t).
+ * After `removeAfter` they are removed from the fluid calculation (set to Ghost).
+ */
+struct MovingWallSettings {
+    std::string name;
+    std::filesystem::path particlesPath;          ///< absolute path of the prof file
+    std::array<std::vector<double>, 3> polynomial; ///< coefficients c_0, c_1, ... of the displacement for x, y, z
+    double removeAfter = std::numeric_limits<double>::infinity();
+
+    Eigen::Vector3d displacement(double t) const;
+    Eigen::Vector3d velocity(double t) const;
+};
+
+/// point whose displacement is written to history.csv (average of the nearest Elastic particles)
+struct MonitorSettings {
+    std::string name;
+    Eigen::Vector3d position = Eigen::Vector3d::Zero(); ///< initial position
+};
 
 /**
  * @brief Settings of the coupling layer (coupled.yml)
@@ -35,6 +61,9 @@ struct CouplingSettings {
     double strongInitialRelaxation = 0.5;    ///< relaxation factor of the first iteration
     bool strongAitken              = true;   ///< Aitken dynamic relaxation (false = constant initialRelaxation)
     double strongMaxRelaxation     = 1.0;    ///< upper bound of the Aitken factor
+
+    std::vector<MovingWallSettings> movingWalls; ///< rigid walls with prescribed motion
+    std::vector<MonitorSettings> monitors;       ///< displacement monitors of the solid
 
     double wallCflWarning      = 0.2; ///< warn if max|v_solid| dt_fluid / l0 exceeds this value
     double solidWaveCflWarning = 0.5; ///< warn if dt_solid * c / l0 exceeds this value (error if > 1)

@@ -36,6 +36,14 @@ cmake --build build
 - 古い MPS-Basic が Windows で出力したバイナリ VTU は ParaView で開けない。
   `python coupled/tools/fix_binary_vtu.py <vtuディレクトリ>` で修復できる。
 
+## 例題
+
+| ディレクトリ | 内容 |
+|---|---|
+| `coupled/input/elastic_gate` | 底を固定した弾性ゲートに水柱（0.10 × 0.145 m）が載る問題。強連成で 1 s（約 8 分） |
+| `coupled/input/dambreak_plate` | ダムブレイク流れがゴム板に衝突する問題（Liao et al. 2015 / Sun et al. 2019）。ゲートの引き上げも再現する。ケースはスクリプトで生成する（[README](../coupled/input/dambreak_plate/README.md)） |
+| `coupled/validation/elastic_cantilever` | 固体単体: 片持ち梁の曲げと棒の引張を理論値と比較する |
+
 ## 開発ルール
 
 `main` ブランチは保護している。変更はプルリクエスト経由で入れる。

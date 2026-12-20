@@ -2,6 +2,7 @@
 
 #include "fsi_settings.hpp"
 #include "fluid_solid_coupler.hpp"
+#include "moving_walls.hpp"
 
 #include "engines.hpp"
 
@@ -14,9 +15,12 @@ namespace fsi {
  */
 struct FsiInput {
     CouplingSettings coupling;
-    fluid::Input fluid;   ///< fluid particles [0, mirrorOffset) + mirror Wall particles [mirrorOffset, ...)
+    /// fluid particles [0, mirrorOffset) + mirror Wall particles [mirrorOffset, mirrorOffset + nSolid)
+    /// + moving-wall particles
+    fluid::Input fluid;
     elastic::Input solid; ///< solid particles (Fixed / Elastic)
     int mirrorOffset = 0;
+    MovingWalls movingWalls;
 };
 
 /**
