@@ -11,6 +11,12 @@ Two existing particle solvers are coupled in a partitioned way:
 
 日本語の説明: [docs/README_ja.md](docs/README_ja.md)
 
+![Dam break hitting a rubber plate](docs/media/dambreak_plate_zoom.gif)
+
+*Dam break on an elastic rubber plate ([benchmark](coupled/input/dambreak_plate/README.md), Sun et al. 2019 / Liao et al. 2015):
+H = 0.2 m, l0 = 4/3 mm, 3 particles across the 4 mm plate, strong coupling. Fluid coloured by pressure, plate by
+von Mises stress (post-processed).*
+
 ## Method in short
 
 - Every solid particle has a *mirror* Wall particle in the fluid. The solid moves the mirrors (position, velocity);

@@ -7,6 +7,11 @@ MPS 法による 2 次元の流体–構造連成解析です。既存の 2 つ�
 - 弾性体: [MPS_elastic](https://github.com/KMYsqHRK/MPS_elastic)。サブモジュール `MPS_elastic/` は `master` を参照する。
 - 連成層・`fsi` 実行ファイル・ベンチマーク: `coupled/`
 
+![ダムブレイクとゴム板](media/dambreak_plate_zoom.gif)
+
+*ダムブレイク × 弾性ゴム板（[ベンチマーク](../coupled/input/dambreak_plate/README.md)、Sun et al. 2019 / Liao et al. 2015）。
+H = 0.2 m、l0 = 4/3 mm、板厚 4 mm に 3 粒子、強連成。流体は圧力、板は von Mises 応力（後処理）で色付け。*
+
 ## 手法の要点
 
 - 固体粒子ごとに、流体側へ鏡像の壁粒子（ミラー）を置く。
