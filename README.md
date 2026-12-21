@@ -83,6 +83,10 @@ cmake --build build
 
 - `coupled/tools/fix_binary_vtu.py`: repairs binary VTU files written on Windows by MPS-Basic before the
   binary-mode fix (they cannot be opened by ParaView).
+- `coupled/tools/solid_stress.py`: adds displacement and an estimated von Mises stress to the solid VTU output
+  (post-processing; written to `solid/vtu_stress/`).
+- `coupled/tools/render_frames.py` (pvpython): renders frames, with the fluid coloured by pressure and the solid
+  by von Mises stress. `coupled/tools/frames_to_video.py` turns them into an MP4 and a GIF.
 
 ## Development
 

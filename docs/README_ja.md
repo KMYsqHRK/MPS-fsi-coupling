@@ -35,6 +35,9 @@ cmake --build build
   `.../Common7/IDE/CommonExtensions/Microsoft/CMake/{CMake/bin,Ninja}` を PATH に追加する。
 - 古い MPS-Basic が Windows で出力したバイナリ VTU は ParaView で開けない。
   `python coupled/tools/fix_binary_vtu.py <vtuディレクトリ>` で修復できる。
+- 動画: `solid_stress.py`（固体の von Mises 応力を後処理で計算）、`render_frames.py`（pvpython で描画。
+  流体は圧力、固体は応力で色付け）、`frames_to_video.py`（MP4 / GIF 化）を順に実行する。
+  手順は [coupled/input/dambreak_plate/README.md](../coupled/input/dambreak_plate/README.md) を参照。
 
 ## 例題
 

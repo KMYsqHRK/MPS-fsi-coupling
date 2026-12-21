@@ -48,6 +48,21 @@ Output: `history.csv` contains `marker1_dx, marker1_dy, ...` (mean displacement 
 each marker; 2–4 particles when the marker lies between particle rows/columns) besides the plate force and the
 coupling statistics. Compare `marker*_dx` with Fig. 4, 9 and 12 of Sun et al. / the experiment of Liao et al.
 
+## Video
+
+```bash
+R=result/dambreak_H0.20_l0-1.33mm
+python coupled/tools/solid_stress.py $R                     # von Mises stress -> $R/solid/vtu_stress
+pvpython coupled/tools/render_frames.py $R --out $R/frames  # whole tank
+pvpython coupled/tools/render_frames.py $R --out $R/frames_zoom --xlim 0.30 0.78 --ylim -0.006 0.21
+python coupled/tools/frames_to_video.py $R/frames --fps 10  # -> $R/frames.mp4, $R/frames.gif
+```
+
+The fluid is coloured by pressure (0–3000 Pa) and the plate by von Mises stress (0–100 kPa). The stress is
+reconstructed from the particle positions (least-squares deformation gradient, St. Venant–Kirchhoff, plane strain),
+so it is a smoothed estimate for visualisation. With 3 particles across the thickness, the kernel (3.1 l0) is
+wider than the plate.
+
 ## Modelling
 
 - **Gate**: rigid Wall particles (3 layers, 0.02 m higher than the water) moved by `h_g(t)` through `movingWalls`
