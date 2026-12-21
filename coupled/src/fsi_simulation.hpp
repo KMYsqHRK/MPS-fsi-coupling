@@ -1,6 +1,7 @@
 #pragma once
 
 #include "fluid_solid_coupler.hpp"
+#include "moving_walls.hpp"
 #include "fsi_settings.hpp"
 
 #include "engines.hpp"
@@ -48,6 +49,8 @@ private:
     double maxWallCfl   = 0.0;
 
     std::vector<int> tipIds; ///< solid particles of the top row (monitor of the tip displacement)
+    MovingWalls movingWalls; ///< rigid walls with prescribed motion (e.g. dam-break gate)
+    std::vector<std::vector<int>> monitorIds; ///< nearest Elastic particles of each monitor point
     std::ofstream historyCsv;
     std::chrono::system_clock::time_point realStartTime;
 
@@ -62,6 +65,8 @@ private:
     void stepWeak();
     void stepStrong();
     void advanceSolid();
+    void advanceFluid(); ///< moving walls at t^{n+1}, then fluid t^n -> t^{n+1}
+    Eigen::Vector3d meanDisplacement(const std::vector<int>& ids) const;
     void save();
     bool saveCondition() const;
     double wallCfl() const;

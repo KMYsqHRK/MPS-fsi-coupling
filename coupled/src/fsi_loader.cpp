@@ -57,6 +57,7 @@ FsiInput loadFsiInput(const fs::path& couplingPath, const fs::path& outputDirect
     cout << "Fluid particles : " << in.mirrorOffset << endl;
     cout << "Solid particles : " << in.solid.particles.size() << " (mirrored to fluid ids " << in.mirrorOffset
          << ".." << in.fluid.particles.size() - 1 << " as Wall)" << endl;
+    in.movingWalls.append(in.coupling.movingWalls, in.fluid, outputDirectory);
 
     if (std::abs(in.fluid.startTime - in.solid.startTime) > 1e-12) {
         warning(

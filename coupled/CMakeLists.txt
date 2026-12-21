@@ -5,6 +5,7 @@ add_executable(fsi
   src/fsi_loader.cpp
   src/fluid_solid_coupler.cpp
   src/fsi_simulation.cpp
+  src/moving_walls.cpp
 )
 # Engine headers are included as "MPS-Basic/src/xxx.hpp" / "MPS_elastic/src/xxx.hpp"
 # (both engines use the same header file names).

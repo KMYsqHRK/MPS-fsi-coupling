@@ -11,3 +11,6 @@ result/
 
 # python
 __pycache__/
+
+# generated cases of the dam-break / elastic-plate benchmark (python generate_dambreak_plate.py)
+coupled/input/dambreak_plate/*/

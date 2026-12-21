@@ -18,6 +18,30 @@ template <typename T> T get(const YAML::Node& node, const char* key, const T& fa
 }
 } // namespace
 
+Eigen::Vector3d MovingWallSettings::displacement(double t) const {
+    Eigen::Vector3d d = Eigen::Vector3d::Zero();
+    for (int a = 0; a < 3; a++) {
+        double tk = 1.0;
+        for (double c : polynomial[a]) {
+            d[a] += c * tk;
+            tk *= t;
+        }
+    }
+    return d;
+}
+
+Eigen::Vector3d MovingWallSettings::velocity(double t) const {
+    Eigen::Vector3d v = Eigen::Vector3d::Zero();
+    for (int a = 0; a < 3; a++) {
+        double tk = 1.0; // t^(k-1)
+        for (size_t k = 1; k < polynomial[a].size(); k++) {
+            v[a] += k * polynomial[a][k] * tk;
+            tk *= t;
+        }
+    }
+    return v;
+}
+
 CouplingSettings loadCouplingSettings(const fs::path& path) {
     YAML::Node yaml = YAML::LoadFile(path.string());
     YAML::Node c    = yaml["coupling"];
@@ -47,6 +71,37 @@ CouplingSettings loadCouplingSettings(const fs::path& path) {
         s.strongInitialRelaxation = get<double>(st, "initialRelaxation", s.strongInitialRelaxation);
         s.strongAitken            = get<bool>(st, "aitken", s.strongAitken);
         s.strongMaxRelaxation     = get<double>(st, "maxRelaxation", s.strongMaxRelaxation);
+    }
+
+    if (YAML::Node mw = c["movingWalls"]) {
+        for (const auto& w : mw) {
+            MovingWallSettings m;
+            m.name = get<std::string>(w, "name", "wall" + std::to_string(s.movingWalls.size()));
+            if (!w["particles"])
+                fail("movingWalls: 'particles' (prof file) is required");
+            m.particlesPath = fs::weakly_canonical(dir / w["particles"].as<std::string>());
+            if (!fs::exists(m.particlesPath))
+                fail("movingWalls: particle file does not exist: " + m.particlesPath.string());
+            if (YAML::Node d = w["displacement"]) {
+                const char* axes[3] = {"x", "y", "z"};
+                for (int a = 0; a < 3; a++)
+                    if (d[axes[a]])
+                        m.polynomial[a] = d[axes[a]].as<std::vector<double>>();
+            }
+            m.removeAfter = get<double>(w, "removeAfter", m.removeAfter);
+            s.movingWalls.push_back(m);
+        }
+    }
+    if (YAML::Node mon = c["monitors"]) {
+        for (const auto& m : mon) {
+            MonitorSettings ms;
+            ms.name = get<std::string>(m, "name", "monitor" + std::to_string(s.monitors.size()));
+            auto pos = m["position"] ? m["position"].as<std::vector<double>>() : std::vector<double>{};
+            if (pos.size() < 2 || pos.size() > 3)
+                fail("monitors: 'position' must be [x, y] or [x, y, z]");
+            ms.position = Eigen::Vector3d(pos[0], pos[1], pos.size() == 3 ? pos[2] : 0.0);
+            s.monitors.push_back(ms);
+        }
     }
 
     if (YAML::Node chk = c["checks"]) {
